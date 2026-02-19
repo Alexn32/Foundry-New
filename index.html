@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Foundry - AI Co-Founder Platform</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { 
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0a0a0f; 
+      color: white; 
+      min-height: 100vh;
+    }
+    .container { max-width: 400px; margin: 0 auto; padding: 40px 20px; }
+    .logo { text-align: center; margin-bottom: 40px; }
+    .logo h1 { font-size: 32px; margin-bottom: 8px; }
+    .logo p { color: #6b7280; }
+    .card {
+      background: #18181b;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 16px;
+    }
+    .tabs { display: flex; margin-bottom: 24px; border-bottom: 1px solid #27272a; }
+    .tab {
+      flex: 1;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      color: #6b7280;
+      border-bottom: 2px solid transparent;
+    }
+    .tab.active { color: white; border-bottom-color: #4f46e5; }
+    .form-group { margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-size: 14px; color: #9ca3af; }
+    input {
+      width: 100%;
+      padding: 12px;
+      background: #0a0a0f;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      color: white;
+      font-size: 16px;
+    }
+    button[type="submit"] {
+      width: 100%;
+      padding: 14px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .message {
+      padding: 12px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .error { background: #7f1d1d; border: 1px solid #ef4444; color: #fca5a5; }
+    .success { background: #064e3b; border: 1px solid #10b981; color: #6ee7b7; }
+    .hidden { display: none; }
+    
+    /* Onboarding styles */
+    .progress { height: 4px; background: #27272a; border-radius: 2px; margin-bottom: 24px; }
+    .progress-bar { height: 100%; background: #4f46e5; border-radius: 2px; transition: width 0.3s; }
+    .question { font-size: 18px; line-height: 1.6; margin-bottom: 24px; }
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      padding: 16px;
+      background: #0a0a0f;
+      border: 1px solid #3f3f46;
+      border-radius: 8px;
+      color: white;
+      font-size: 16px;
+      resize: vertical;
+      margin-bottom: 16px;
+    }
+    .summary-box {
+      background: #18181b;
+      border: 1px solid #27272a;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      white-space: pre-wrap;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <!-- Auth Section -->
+  <div id="auth-section" class="container">
+    <div class="logo">
+      <h1>🎯 Foundry</h1>
+      <p>AI Co-Founder Platform</p>
+    </div>
+    
+    <div id="auth-message"></div>
+    
+    <div class="card">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('login')">Sign In</div>
+        <div class="tab" onclick="switchTab('signup')">Sign Up</div>
+      </div>
+      
+      <form id="auth-form" onsubmit="handleAuth(event)">
+        <div id="name-field" class="form-group hidden">
+          <label>Full Name</label>
+          <input type="text" id="fullName" placeholder="Your name">
+        </div>
+        
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="email" required placeholder="you@example.com">
+        </div>
+        
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" required placeholder="••••••••">
+        </div>
+        
+        <button type="submit" id="auth-btn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Onboarding Section -->
+  <div id="onboarding-section" class="container hidden">
+    <div class="logo">
+      <h1>🎯 Foundry</h1>
+      <p>Tell us about your business</p>
+    </div>
+    
+    <div class="progress">
+      <div class="progress-bar" id="progress-bar" style="width: 11%"></div>
+    </div>
+    
+    <div id="onboarding-content">
+      <div class="card">
+        <p class="question" id="question-text">What stage are you at? Just an idea, building the product, have early users, generating revenue, or scaling?</p>
+        <textarea id="answer-input" placeholder="Type your answer here..."></textarea>
+        <button onclick="submitAnswer()" id="answer-btn">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary Section -->
+  <div id="summary-section" class="container hidden">
+    <div class="logo">
+      <h1>🎯 Foundry</h1>
+      <p>Confirm your profile</p>
+    </div>
+    
+    <h3 style="margin-bottom: 16px;">Here's what I understand about your business:</h3>
+    <div class="summary-box" id="summary-text"></div>
+    
+    <button onclick="confirmProfile()" style="width: 100%; padding: 14px; background: #059669; color: white; border: none; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; margin-bottom: 12px;">✅ Yes, This Looks Right</button>
+    <button onclick="editAnswers()" style="width: 100%; padding: 14px; background: transparent; color: #6b7280; border: 1px solid #3f3f46; border-radius: 8px; font-size: 16px; cursor: pointer;">Edit Answers</button>
+  </div>
+
+  <!-- Dashboard Section -->
+  <div id="dashboard-section" class="container hidden">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px;">
+      <h1>🎯 Foundry</h1>
+      <button onclick="signOut()" style="background: transparent; border: 1px solid #3f3f46; color: #6b7280; padding: 8px 16px; border-radius: 6px; cursor: pointer;">Sign Out</button>
+    </div>
+    
+    <div class="card">
+      <h2 style="margin-bottom: 8px;">Welcome! 👋</h2>
+      <p style="color: #9ca3af;">Your AI co-founder is ready to help you build.</p>
+    </div>
+    
+    <div class="card">
+      <h3 style="color: #10b981; margin-bottom: 16px;">Your Business Profile</h3>
+      <div id="profile-display"></div>
+    </div>
+  </div>
+
+  <script>
+    // Supabase config
+    const SUPABASE_URL = 'https://ybtoawkcbvfesawqwcot.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlidG9hd2tjYnZmZXNhd3F3Y290Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0Njg2NzMsImV4cCI6MjA4NzA0NDY3M30.mIe2PLPhf9DsAuij3dfPe7FzYHKR8znwnpdZ7p79g2E';
+    
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    
+    let currentUser = null;
+    let currentQuestion = 0;
+    let answers = {};
+    
+    const questions = [
+      { id: 'stage', text: "What stage are you at? Just an idea, building the product, have early users, generating revenue, or scaling?" },
+      { id: 'product', text: "What are you building, and what problem does it solve?" },
+      { id: 'customer', text: "Who is your ideal customer? Be specific — what kind of person or company?" },
+      { id: 'tried', text: "What have you already tried, and what happened?" },
+      { id: 'revenue', text: "How do you make money today, or how do you plan to?" },
+      { id: 'competitors', text: "Who are your main competitors? What do people do today instead of your solution?" },
+      { id: 'budget', text: "What's your budget and runway situation?" },
+      { id: 'success', text: "What does success look like in 90 days?" },
+      { id: 'concerns', text: "What keeps you up at night? What's your biggest worry?" }
+    ];
+    
+    function showMessage(msg, isError) {
+      const el = document.getElementById('auth-message');
+      el.innerHTML = `<div class="message ${isError ? 'error' : 'success'}">${msg}</div>`;
+    }
+    
+    function switchTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      event.target.classList.add('active');
+      
+      const isSignup = tab === 'signup';
+      document.getElementById('name-field').classList.toggle('hidden', !isSignup);
+      document.getElementById('auth-btn').textContent = isSignup ? 'Create Account' : 'Sign In';
+    }
+    
+    async function handleAuth(e) {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const fullName = document.getElementById('fullName').value;
+      const isSignup = document.getElementById('auth-btn').textContent === 'Create Account';
+      
+      document.getElementById('auth-btn').disabled = true;
+      
+      try {
+        if (isSignup) {
+          const { error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: { data: { full_name: fullName } }
+          });
+          if (error) throw error;
+          showMessage('Check your email to confirm your account!', false);
+        } else {
+          const { error } = await supabase.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          showMessage('Success! Redirecting...', false);
+        }
+      } catch (err) {
+        showMessage(err.message, true);
+      }
+      
+      document.getElementById('auth-btn').disabled = false;
+    }
+    
+    async function checkAuth() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      
+      currentUser = user;
+      
+      // Check if onboarding complete
+      const { data: profile } = await supabase
+        .from('founder_profiles')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (profile && profile.onboarding_complete) {
+        showDashboard(profile);
+      } else {
+        showOnboarding();
+      }
+    }
+    
+    function showOnboarding() {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('onboarding-section').classList.remove('hidden');
+      updateQuestion();
+    }
+    
+    function updateQuestion() {
+      const q = questions[currentQuestion];
+      document.getElementById('question-text').textContent = q.text;
+      document.getElementById('answer-input').value = answers[q.id] || '';
+      document.getElementById('progress-bar').style.width = ((currentQuestion + 1) / questions.length * 100) + '%';
+      document.getElementById('answer-btn').textContent = currentQuestion === questions.length - 1 ? 'Complete' : 'Next';
+    }
+    
+    async function submitAnswer() {
+      const input = document.getElementById('answer-input');
+      if (!input.value.trim()) return;
+      
+      const q = questions[currentQuestion];
+      answers[q.id] = input.value.trim();
+      
+      if (currentQuestion < questions.length - 1) {
+        currentQuestion++;
+        updateQuestion();
+      } else {
+        showSummary();
+      }
+    }
+    
+    function showSummary() {
+      const summary = `**The Business**: ${answers.product}
+
+**The Problem**: ${answers.product}
+
+**The Customer**: ${answers.customer}
+
+**The Stage**: ${answers.stage}
+
+**The Revenue Model**: ${answers.revenue}
+
+**The Competition**: ${answers.competitors}
+
+**The 90-Day Goal**: ${answers.success}
+
+**The Constraints**: ${answers.budget}
+
+**The Biggest Risk**: ${answers.concerns}`;
+      
+      document.getElementById('onboarding-section').classList.add('hidden');
+      document.getElementById('summary-section').classList.remove('hidden');
+      document.getElementById('summary-text').textContent = summary;
+    }
+    
+    async function confirmProfile() {
+      const { error } = await supabase.from('founder_profiles').insert({
+        user_id: currentUser.id,
+        stage: answers.stage,
+        product_description: answers.product,
+        ideal_customer: answers.customer,
+        revenue_model: answers.revenue,
+        competitors: { list: answers.competitors },
+        budget_situation: answers.budget,
+        goal_90_day: answers.success,
+        biggest_concern: answers.concerns,
+        extracted_data: answers,
+        confirmed_summary: answers,
+        onboarding_complete: true,
+        confirmed_at: new Date().toISOString()
+      });
+      
+      if (error) {
+        console.error(error);
+        return;
+      }
+      
+      await supabase.from('profiles').update({ onboarding_complete: true }).eq('id', currentUser.id);
+      
+      showDashboard({ ...answers, onboarding_complete: true });
+    }
+    
+    function editAnswers() {
+      document.getElementById('summary-section').classList.add('hidden');
+      document.getElementById('onboarding-section').classList.remove('hidden');
+      currentQuestion = 0;
+      updateQuestion();
+    }
+    
+    function showDashboard(profile) {
+      document.getElementById('auth-section').classList.add('hidden');
+      document.getElementById('onboarding-section').classList.add('hidden');
+      document.getElementById('summary-section').classList.add('hidden');
+      document.getElementById('dashboard-section').classList.remove('hidden');
+      
+      document.getElementById('profile-display').innerHTML = `
+        <p><strong>Stage:</strong> ${profile.stage}</p>
+        <p><strong>Product:</strong> ${profile.product_description || profile.product}</p>
+        <p><strong>Customer:</strong> ${profile.ideal_customer || profile.customer}</p>
+        <p><strong>Revenue:</strong> ${profile.revenue_model || profile.revenue}</p>
+      `;
+    }
+    
+    async function signOut() {
+      await supabase.auth.signOut();
+      location.reload();
+    }
+    
+    // Check auth on load
+    checkAuth();
+    
+    // Listen for auth changes
+    supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_IN' && session) {
+        checkAuth();
+      }
+    });
+  </script>
+</body>
+</html>
